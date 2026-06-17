@@ -1,0 +1,16 @@
+{
+  "name": "academic-tracker",
+  "version": "1.0.0",
+  "description": "Real-time Student Academic Performance Tracker",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2",
+    "mysql2": "^3.6.0",
+    "bcryptjs": "^2.4.3",
+    "express-session": "^1.17.3"
+  }
+}

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcadTrack — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:       #0b0e1a;
+            --surface:  #131729;
+            --surface2: #1a1f35;
+            --border:   #1e2340;
+            --accent:   #4f8ef7;
+            --text:     #e4e8f5;
+            --muted:    #6b72a0;
+            --success:  #4ade80;
+            --warning:  #fbbf24;
+            --danger:   #f87171;
+            --purple:   #a78bfa;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            display: flex;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 230px;
+            min-height: 100vh;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1rem;
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #4f8ef7, #7b5ea7);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+
+        .logo h2 { font-size: 1.1rem; font-weight: 700; }
+
+        .ws-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--danger);
+            margin-left: auto;
+            transition: background 0.3s;
+            flex-shrink: 0;
+        }
+        .ws-dot.connected { background: var(--success); box-shadow: 0 0 6px var(--success); }
+
+        .nav-section { font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; padding: 0 0.5rem; margin: 1rem 0 0.4rem; }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 0.6rem;
+            padding: 0.6rem 0.75rem;
+            border-radius: 8px;
+            color: var(--muted);
+            font-size: 0.87rem; font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+            margin-bottom: 0.15rem;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--surface2); color: var(--text); }
+
+        .sidebar-footer { margin-top: auto; }
+
+        .user-card {
+            display: flex; align-items: center; gap: 0.6rem;
+            background: var(--surface2);
+            border-radius: 10px;
+            padding: 0.65rem 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .avatar {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, #4f8ef7, #7b5ea7);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+        }
+
+        .user-info .name { font-size: 0.85rem; font-weight: 600; }
+        .user-info .role { font-size: 0.72rem; color: var(--muted); }
+
+        .btn-logout {
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.82rem;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-logout:hover { border-color: var(--danger); color: var(--danger); background: rgba(248,113,113,0.08); }
+
+        /* ── Main ── */
+        .main { margin-left: 230px; padding: 2rem; flex: 1; max-width: calc(100vw - 230px); }
+
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 1.75rem;
+        }
+
+        .topbar h1 { font-size: 1.45rem; font-weight: 700; }
+        .topbar p  { color: var(--muted); font-size: 0.85rem; margin-top: 0.2rem; }
+
+        .live-badge {
+            display: flex; align-items: center; gap: 0.4rem;
+            background: rgba(74,222,128,0.1);
+            border: 1px solid rgba(74,222,128,0.2);
+            border-radius: 20px;
+            padding: 0.35rem 0.85rem;
+            font-size: 0.78rem; font-weight: 600;
+            color: var(--success);
+        }
+
+        .live-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--success);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.3; }
+        }
+
+        /* ── Stat cards ── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem 1.3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+        }
+
+        .stat-card.blue::before   { background: var(--accent); }
+        .stat-card.green::before  { background: var(--success); }
+        .stat-card.yellow::before { background: var(--warning); }
+        .stat-card.purple::before { background: var(--purple); }
+
+        .stat-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 2rem; font-weight: 700; line-height: 1; }
+        .stat-card.blue   .stat-value { color: var(--accent); }
+        .stat-card.green  .stat-value { color: var(--success); }
+        .stat-card.yellow .stat-value { color: var(--warning); }
+        .stat-card.purple .stat-value { color: var(--purple); }
+
+        /* ── Charts grid ── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+
+        .chart-card h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; }
+        .chart-card canvas { max-height: 200px; }
+
+        /* ── Bottom section ── */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* ── Grade entry form ── */
+        .form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+
+        .form-card h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; }
+
+        .fg { margin-bottom: 0.8rem; }
+        .fg label {
+            display: block; font-size: 0.73rem; font-weight: 600;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px;
+            margin-bottom: 0.3rem;
+        }
+
+        .fg select, .fg input {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.87rem;
+            padding: 0.58rem 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .fg select:focus, .fg input:focus { border-color: var(--accent); }
+        .fg select option { background: var(--surface); }
+
+        .btn-submit {
+            width: 100%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 0.65rem;
+            cursor: pointer;
+            margin-top: 0.25rem;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-submit:hover  { background: #3a7ae0; }
+        .btn-submit:active { transform: scale(0.98); }
+
+        .grade-preview {
+            display: inline-block;
+            padding: 0.25rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 1.5rem; right: 1.5rem;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--success);
+            border-radius: 10px;
+            padding: 0.8rem 1.2rem;
+            font-size: 0.85rem;
+            color: var(--text);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 9999;
+            max-width: 300px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        /* ── Students table ── */
+        .table-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            overflow: hidden;
+        }
+
+        .table-card h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+        th {
+            text-align: left; padding: 0.5rem 0.75rem;
+            font-size: 0.7rem; font-weight: 600;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td { padding: 0.6rem 0.75rem; border-bottom: 1px solid rgba(30,35,64,0.5); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .pill {
+            display: inline-block;
+            padding: 0.18rem 0.55rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .pill-A { background: rgba(74,222,128,0.15);  color: var(--success); }
+        .pill-B { background: rgba(79,142,247,0.15);  color: var(--accent); }
+        .pill-C { background: rgba(251,191,36,0.15);  color: var(--warning); }
+        .pill-D { background: rgba(167,139,250,0.15); color: var(--purple); }
+        .pill-F { background: rgba(248,113,113,0.15); color: var(--danger); }
+
+        .highlight-new { animation: flashRow 1.5s ease; }
+
+        @keyframes flashRow {
+            0%, 100% { background: transparent; }
+            30%       { background: rgba(79,142,247,0.12); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">🎓</div>
+        <h2>AcadTrack</h2>
+        <div class="ws-dot" id="wsDot" title="WebSocket status"></div>
+    </div>
+
+    <div class="nav-section">Navigation</div>
+    <div class="nav-item active">📊 &nbsp;Dashboard</div>
+    <div class="nav-item" onclick="scrollToSection('gradeForm')">✏️ &nbsp;Enter Grade</div>
+    <div class="nav-item" onclick="scrollToSection('studentsTable')">👥 &nbsp;Students</div>
+
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="avatar" id="avatarLetter">?</div>
+            <div class="user-info">
+                <div class="name" id="sidebarUser">Loading...</div>
+                <div class="role" id="sidebarRole">—</div>
+            </div>
+        </div>
+        <button class="btn-logout" onclick="doLogout()">Sign out</button>
+    </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+    <div class="topbar">
+        <div>
+            <h1>Performance Dashboard</h1>
+            <p>Live academic tracking — updates push instantly</p>
+        </div>
+        <div class="live-badge">
+            <div class="live-dot"></div>
+            LIVE
+        </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="stats-row">
+        <div class="stat-card blue">
+            <div class="stat-label">Total Students</div>
+            <div class="stat-value" id="statStudents">—</div>
+        </div>
+        <div class="stat-card green">
+            <div class="stat-label">Class Average</div>
+            <div class="stat-value" id="statAvg">—</div>
+        </div>
+        <div class="stat-card yellow">
+            <div class="stat-label">Total Grades</div>
+            <div class="stat-value" id="statGrades">—</div>
+        </div>
+        <div class="stat-card purple">
+            <div class="stat-label">Pass Rate</div>
+            <div class="stat-value" id="statPass">—</div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3>📈 Subject Averages</h3>
+            <canvas id="subjectChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>🥧 Grade Distribution</h3>
+            <canvas id="gradeChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Bottom section -->
+    <div class="bottom-grid">
+        <!-- Grade entry -->
+        <div class="form-card" id="gradeForm">
+            <h3>✏️ Enter / Update Grade</h3>
+            <div class="fg">
+                <label>Student</label>
+                <select id="fStudent"><option value="">Select student...</option></select>
+            </div>
+            <div class="fg">
+                <label>Subject</label>
+                <select id="fSubject"><option value="">Select subject...</option></select>
+            </div>
+            <div class="fg">
+                <label>Score (0–100)</label>
+                <input type="number" id="fScore" min="0" max="100" placeholder="e.g. 85" oninput="previewGrade()">
+            </div>
+            <div class="fg">
+                <label>Term</label>
+                <select id="fTerm">
+                    <option value="Term 1">Term 1</option>
+                    <option value="Term 2">Term 2</option>
+                    <option value="Term 3">Term 3</option>
+                </select>
+            </div>
+            <div id="gradePreview"></div>
+            <button class="btn-submit" onclick="submitGrade()">Save Grade — Push Live ⚡</button>
+        </div>
+
+        <!-- Students table -->
+        <div class="table-card" id="studentsTable">
+            <h3>👥 Student Overview</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Class</th>
+                        <th>Avg</th>
+                        <th>Grade</th>
+                    </tr>
+                </thead>
+                <tbody id="studentsTbody">
+                    <tr><td colspan="4" style="color:var(--muted);text-align:center;padding:2rem">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
